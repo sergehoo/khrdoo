@@ -133,20 +133,29 @@ services:
       - traefik.http.middlewares.kaydan-ratelimit.ratelimit.average=100
       - traefik.http.middlewares.kaydan-ratelimit.ratelimit.burst=50
       # --- Compression ------------------------------------------------------
+      # Indispensable : les bundles d'assets d'Odoo pèsent ~7 Mo bruts
+      # (6 Mo de JS + 1 Mo de CSS). Sans compression, le chargement prenait
+      # plus de 30 s sur la liaison mesurée (≈180 Ko/s). gzip les ramène à
+      # ~1,2 Mo. `minResponseBodyBytes` évite de compresser les petites
+      # réponses (JSON-RPC), où le coût CPU ne serait pas rentable.
       - traefik.http.middlewares.kaydan-compress.compress=true
+      - traefik.http.middlewares.kaydan-compress.compress.minResponseBodyBytes=4096
       # --- Routeur HTTP principal ------------------------------------------
       - traefik.http.routers.odoo.rule=Host(`${ODOO_HOST:-rh.${DOMAIN}}`)
       - traefik.http.routers.odoo.entrypoints=websecure
       - traefik.http.routers.odoo.tls=true
       - traefik.http.routers.odoo.tls.certresolver=letsencrypt
       - traefik.http.routers.odoo.service=odoo
-      # ⚠ kaydan-compress RETIRÉ du routeur Odoo (2026-09-12) : le bundle
-      # web.assets_web.min.js (6 Mo) arrivait TRONQUÉ au navigateur, provoquant
-      # "SyntaxError: Unexpected end of input" et un client web entièrement
-      # blanc. Odoo compresse déjà lui-même ses assets ; la double compression
-      # via Traefik altérait la réponse. Le middleware reste défini et
-      # disponible pour les autres services.
-      - traefik.http.routers.odoo.middlewares=kaydan-sec@docker,kaydan-ratelimit@docker
+      # Historique de la compression sur ce routeur :
+      #  · 12/09 RETIRÉE — le bundle arrivait tronqué ("SyntaxError: Unexpected
+      #    end of input", client web blanc). Diagnostic incomplet à l'époque :
+      #    j'avais supposé qu'Odoo compressait déjà ses assets, ce qui est FAUX
+      #    (content-encoding absent, vérifié au navigateur).
+      #  · La vraie cause de la troncature était limit_memory_hard = 1,28 Go :
+      #    le worker était TUÉ en pleine réponse. Corrigé le même jour (2,5 Go).
+      #  · 10/11 RÉTABLIE — sans compression, 7 Mo bruts par chargement et plus
+      #    de 30 s d'attente. Les deux correctifs sont maintenant indépendants.
+      - traefik.http.routers.odoo.middlewares=kaydan-sec@docker,kaydan-compress@docker,kaydan-ratelimit@docker
       - traefik.http.services.odoo.loadbalancer.server.port=8069
       - traefik.http.services.odoo.loadbalancer.sticky.cookie=true
       - traefik.http.services.odoo.loadbalancer.sticky.cookie.name=kaydan_affinity
