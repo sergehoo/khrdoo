@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Délai d'alerte, modifiable sans toucher au code :
+             Paramètres → Technique → Paramètres système. -->
+        <record id="param_alert_days" model="ir.config_parameter">
+            <field name="key">kaydan_hr_dashboard.alert_days</field>
+            <field name="value">30</field>
+        </record>
+
+        <!-- Tâche planifiée d'alerte sur les échéances de contrat.
+
+             LIVRÉE DÉSACTIVÉE, volontairement : 742 des 744 employés n'ont
+             aucun responsable hiérarchique renseigné. Activée en l'état, la
+             tâche déverserait près de deux cents activités sur un seul compte.
+             À activer une fois les responsables (champ « Responsable » de la
+             fiche employé) renseignés — l'alerte visuelle du tableau de bord
+             fonctionne, elle, immédiatement. -->
+        <record id="ir_cron_kaydan_contract_alerts" model="ir.cron">
+            <field name="name">Kaydan RH : alerte sur les échéances de contrat</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="state">code</field>
+            <field name="code">model._kd_cron_contract_alerts()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

@@ -1,52 +1,127 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <!-- Liste de barres horizontales (Bootstrap progress) — attend "barItems" -->
+    <!-- ══ Barres horizontales — attend "barItems" et, en option, "barEmpty" ══ -->
     <t t-name="kaydan_hr_dashboard.BarList">
-        <t t-if="barItems.length === 0">
-            <div class="text-muted">Aucune donnée</div>
+        <t t-if="!barItems || barItems.length === 0">
+            <div class="text-muted small" t-esc="barEmpty || 'Aucune donnée'"/>
         </t>
-        <t t-foreach="barItems" t-as="b" t-key="b_index">
-            <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="text-truncate text-end small" style="flex: 0 0 38%;" t-esc="b.label"/>
-                <div class="progress flex-grow-1" style="height: 14px;">
-                    <div class="progress-bar" role="progressbar" t-att-style="`width: ${b.pct}%`"/>
+        <t t-else="">
+            <t t-foreach="barItems" t-as="b" t-key="b_index">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="text-truncate text-end small" style="flex: 0 0 40%;" t-esc="b.label"/>
+                    <div class="progress flex-grow-1" style="height: 14px;">
+                        <div class="progress-bar" role="progressbar" t-att-style="`width: ${b.pct}%`"/>
+                    </div>
+                    <span class="fw-bold small text-end" style="flex: 0 0 3.5rem;" t-esc="b.value"/>
                 </div>
-                <span class="fw-bold small text-end" style="flex: 0 0 2.5rem;" t-esc="b.value"/>
+            </t>
+        </t>
+    </t>
+
+    <!-- ══ Mini-graphe à barres verticales — attend "vItems" ══ -->
+    <t t-name="kaydan_hr_dashboard.VBars">
+        <t t-if="!vItems || vItems.length === 0">
+            <div class="text-muted small" t-esc="vEmpty || 'Aucune donnée'"/>
+        </t>
+        <t t-else="">
+            <div class="o_kd_vbars">
+                <t t-foreach="vItems" t-as="m" t-key="m_index">
+                    <div class="o_kd_vbar" t-att-title="m.label + ' : ' + m.value">
+                        <span class="o_kd_vbar_num" t-esc="m.value"/>
+                        <div class="o_kd_vbar_wrap">
+                            <div class="o_kd_vbar_fill" t-att-style="`height: ${m.pct}%`"/>
+                        </div>
+                        <span class="o_kd_vbar_lbl" t-esc="m.label"/>
+                    </div>
+                </t>
             </div>
         </t>
     </t>
 
-    <!-- Tableau de bord principal -->
+    <!-- ══ Boutons d'export — attend "dsKey" et "dsLabel" ══ -->
+    <t t-name="kaydan_hr_dashboard.ExportButtons">
+        <t t-if="state.data.meta.can_export">
+            <div class="btn-group btn-group-sm" role="group">
+                <button class="btn btn-outline-secondary"
+                        t-att-disabled="state.exporting ? 'disabled' : false"
+                        t-on-click="() => this.exporter(dsKey, 'xlsx')">
+                    <i class="fa fa-file-excel-o me-1"/><t t-esc="dsLabel"/> (Excel)
+                </button>
+                <button class="btn btn-outline-secondary"
+                        t-att-disabled="state.exporting ? 'disabled' : false"
+                        t-on-click="() => this.exporter(dsKey, 'csv')">CSV</button>
+            </div>
+        </t>
+    </t>
+
+    <!-- ══ Tableau de bord ══════════════════════════════════════════════ -->
     <t t-name="kaydan_hr_dashboard.Dashboard">
         <div class="o_kaydan_hr p-3">
+
+            <!-- Bandeau -->
             <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
                 <h2 class="mb-0">Tableau de bord RH</h2>
-                <div class="ms-auto d-flex align-items-center gap-2">
+                <span class="text-muted small align-self-end mb-1"
+                      t-if="state.data.meta.scope">
+                    <t t-esc="state.data.meta.scope"/> société(s) · au <t t-esc="state.data.meta.today"/>
+                </span>
+                <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+                    <label class="small text-muted mb-0">Alerte sous</label>
                     <select class="form-select form-select-sm" style="width: auto;"
-                            t-on-change="(ev) => this.onCompanyChange(ev)">
-                        <option value="">Toutes les sociétés</option>
-                        <t t-foreach="state.data.companies" t-as="c" t-key="c.id">
-                            <option t-att-value="c.id" t-att-selected="c.id === state.companyId ? 'selected' : false" t-esc="c.name"/>
+                            t-on-change="(ev) => this.onHorizonChange(ev)">
+                        <t t-foreach="state.data.meta.horizons" t-as="h" t-key="h">
+                            <option t-att-value="h"
+                                    t-att-selected="h === state.alertDays ? 'selected' : false"
+                                    t-esc="this.horizonLabel(h)"/>
                         </t>
                     </select>
-                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.load()" title="Actualiser">
+                    <select class="form-select form-select-sm" style="width: auto;"
+                            t-on-change="(ev) => this.onCompanyChange(ev)">
+                        <option value="">Toutes mes sociétés</option>
+                        <t t-foreach="state.data.meta.companies" t-as="c" t-key="c.id">
+                            <option t-att-value="c.id"
+                                    t-att-selected="c.id === state.companyId ? 'selected' : false"
+                                    t-esc="c.name"/>
+                        </t>
+                    </select>
+                    <t t-call="kaydan_hr_dashboard.ExportButtons">
+                        <t t-set="dsKey" t-value="'indicateurs'"/>
+                        <t t-set="dsLabel" t-value="'Indicateurs'"/>
+                    </t>
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.load()"
+                            title="Actualiser">
                         <i class="fa fa-refresh"/>
                     </button>
                 </div>
             </div>
 
+            <!-- Erreur globale -->
+            <div t-if="state.erreur" class="alert alert-danger">
+                <strong>Le tableau de bord n'a pas pu être chargé.</strong>
+                <div class="small mt-1" t-esc="state.erreur"/>
+            </div>
+
+            <!-- Blocs en échec, sans casser le reste -->
+            <t t-foreach="messagesErreur" t-as="e" t-key="e.bloc">
+                <div class="alert alert-warning py-2 small mb-2">
+                    Bloc « <t t-esc="e.bloc"/> » indisponible : <t t-esc="e.message"/>
+                </div>
+            </t>
+
             <t t-if="state.loading">
                 <div class="text-muted">Chargement des indicateurs…</div>
             </t>
             <t t-else="">
-                <!-- KPIs (cartes Bootstrap) -->
-                <div class="row g-3">
-                    <t t-foreach="cards" t-as="c" t-key="c.label">
+
+                <!-- Cartes -->
+                <div class="row g-2">
+                    <t t-foreach="cartes" t-as="c" t-key="c.cle">
                         <div class="col-6 col-md-4 col-xl-2">
-                            <div class="card h-100">
+                            <div class="card h-100" t-att-class="c.niveau ? 'border-' + c.niveau : ''">
                                 <div class="card-body py-3">
-                                    <div class="fs-3 fw-bold lh-1" t-esc="c.value"/>
+                                    <div class="fs-3 fw-bold lh-1" t-att-class="c.niveau ? 'text-' + c.niveau : ''"
+                                         t-esc="c.value"/>
                                     <div class="text-muted small mt-1" t-esc="c.label"/>
                                 </div>
                             </div>
@@ -54,120 +129,460 @@
                     </t>
                 </div>
 
-                <!-- Évolution des effectifs (12 mois) -->
-                <div class="card mt-3">
-                    <div class="card-body">
-                        <h5 class="card-title">Évolution des effectifs (12 mois)</h5>
-                        <div class="o_kd_vbars">
-                            <t t-foreach="state.data.evolution" t-as="m" t-key="m.label">
-                                <div class="o_kd_vbar" t-att-title="m.value">
-                                    <span class="o_kd_vbar_num" t-esc="m.value"/>
-                                    <div class="o_kd_vbar_wrap">
-                                        <div class="o_kd_vbar_fill" t-att-style="`height: ${m.pct}%`"/>
-                                    </div>
-                                    <span class="o_kd_vbar_lbl" t-esc="m.label"/>
+                <!-- Onglets -->
+                <ul class="nav nav-tabs mt-3">
+                    <t t-foreach="onglets" t-as="o" t-key="o.id">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link"
+                               t-att-class="state.onglet === o.id ? 'active' : ''"
+                               t-on-click.prevent="() => this.setOnglet(o.id)">
+                                <i class="fa me-1" t-att-class="o.icone"/>
+                                <t t-esc="o.label"/>
+                            </a>
+                        </li>
+                    </t>
+                </ul>
+
+                <div class="border border-top-0 rounded-bottom p-3 bg-view">
+
+                    <!-- ══ ALERTES ══════════════════════════════════════ -->
+                    <t t-if="state.onglet === 'alertes'">
+                        <t t-if="!state.data.contracts.available">
+                            <div class="text-muted">
+                                Les contrats ne sont pas accessibles avec votre profil.
+                                L'alerte de rupture nécessite un rôle disposant des droits
+                                sur les contrats (Responsable ou Directeur RH).
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="d-flex justify-content-end mb-2">
+                                <t t-call="kaydan_hr_dashboard.ExportButtons">
+                                    <t t-set="dsKey" t-value="'echeances'"/>
+                                    <t t-set="dsLabel" t-value="'Échéances'"/>
+                                </t>
+                            </div>
+
+                            <!-- Déjà dépassés : le risque juridique -->
+                            <div class="card border-danger mb-3"
+                                 t-if="state.data.contracts.kpis.overdue">
+                                <div class="card-body">
+                                    <h5 class="card-title text-danger mb-1">
+                                        <i class="fa fa-exclamation-triangle me-1"/>
+                                        <t t-esc="state.data.contracts.kpis.overdue"/>
+                                        contrat(s) échu(s) toujours à l'état « En cours »
+                                    </h5>
+                                    <p class="text-muted small">
+                                        Un contrat à durée déterminée laissé ouvert au-delà de son
+                                        terme expose à une requalification. À régulariser en
+                                        priorité : renouvellement, clôture ou passage en CDI.
+                                    </p>
+                                    <table class="table table-sm align-middle mb-1">
+                                        <thead>
+                                            <tr>
+                                                <th>Employé</th><th>Société</th><th>Poste</th>
+                                                <th>Type</th><th>Fin</th><th class="text-end">Retard</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="state.data.contracts.overdue_rows" t-as="r" t-key="r.id">
+                                                <tr class="table-danger o_kd_click"
+                                                    t-on-click="() => this.ouvrirEmploye(r.employee_id)">
+                                                    <td t-esc="r.employee"/>
+                                                    <td class="small" t-esc="r.company"/>
+                                                    <td class="small" t-esc="r.job"/>
+                                                    <td class="small" t-esc="r.type"/>
+                                                    <td class="small" t-esc="r.date"/>
+                                                    <td class="text-end small fw-bold" t-esc="this.jours(r.days)"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                    <button class="btn btn-sm btn-link px-0"
+                                            t-if="state.data.contracts.overdue_more"
+                                            t-on-click="() => this.ouvrirEcheances(true)">
+                                        + <t t-esc="state.data.contracts.overdue_more"/> autre(s) — ouvrir la liste complète
+                                    </button>
                                 </div>
-                            </t>
-                        </div>
-                    </div>
-                </div>
+                            </div>
 
-                <div class="row g-3 mt-0">
-                    <div class="col-lg-7">
-                        <div class="card h-100"><div class="card-body">
-                            <h5 class="card-title">Effectif par département</h5>
-                            <t t-call="kaydan_hr_dashboard.BarList"><t t-set="barItems" t-value="state.data.by_department"/></t>
-                        </div></div>
-                    </div>
-                    <div class="col-lg-5">
-                        <div class="card h-100"><div class="card-body">
-                            <h5 class="card-title">Répartition par genre</h5>
-                            <t t-if="state.data.by_gender.length === 0">
-                                <div class="text-muted">Donnée non disponible sur cette version d'Odoo</div>
-                            </t>
-                            <t t-else="">
-                                <t t-call="kaydan_hr_dashboard.BarList"><t t-set="barItems" t-value="state.data.by_gender"/></t>
-                            </t>
-                        </div></div>
-                    </div>
-                </div>
+                            <!-- À venir dans l'horizon -->
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-1">
+                                        <t t-esc="state.data.contracts.kpis.due"/>
+                                        échéance(s) sous <t t-esc="this.horizonLabel(state.alertDays)"/>
+                                    </h5>
+                                    <t t-if="state.data.contracts.due_rows.length === 0">
+                                        <div class="text-muted small">
+                                            Aucun contrat n'arrive à terme dans cet horizon.
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <table class="table table-sm align-middle mb-1">
+                                            <thead>
+                                                <tr>
+                                                    <th>Employé</th><th>Société</th><th>Poste</th>
+                                                    <th>Type</th><th>Fin</th><th class="text-end">Échéance</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="state.data.contracts.due_rows" t-as="r" t-key="r.id">
+                                                    <tr t-att-class="this.niveauLigne(r.days) + ' o_kd_click'"
+                                                        t-on-click="() => this.ouvrirEmploye(r.employee_id)">
+                                                        <td t-esc="r.employee"/>
+                                                        <td class="small" t-esc="r.company"/>
+                                                        <td class="small" t-esc="r.job"/>
+                                                        <td class="small" t-esc="r.type"/>
+                                                        <td class="small" t-esc="r.date"/>
+                                                        <td class="text-end small" t-esc="this.jours(r.days)"/>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                        <button class="btn btn-sm btn-link px-0"
+                                                t-if="state.data.contracts.due_more"
+                                                t-on-click="() => this.ouvrirEcheances(false)">
+                                            + <t t-esc="state.data.contracts.due_more"/> autre(s) — ouvrir la liste complète
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
 
-                <div class="row g-3 mt-0">
-                    <div class="col-lg-6">
-                        <div class="card h-100"><div class="card-body">
-                            <h5 class="card-title">Effectif par type de contrat</h5>
-                            <t t-if="state.data.by_contract_type.length === 0">
-                                <div class="text-muted">Données de contrat indisponibles (module ou droits requis)</div>
-                            </t>
-                            <t t-else="">
-                                <t t-call="kaydan_hr_dashboard.BarList"><t t-set="barItems" t-value="state.data.by_contract_type"/></t>
-                            </t>
-                        </div></div>
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="card h-100"><div class="card-body">
-                            <h5 class="card-title">Effectif par statut</h5>
-                            <t t-call="kaydan_hr_dashboard.BarList"><t t-set="barItems" t-value="state.data.by_employee_type"/></t>
-                        </div></div>
-                    </div>
-                </div>
+                            <!-- Mur des échéances -->
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title mb-0">Mur des échéances — effectif encore sous contrat</h5>
+                                    <p class="text-muted small">
+                                        Nombre de personnes couvertes par un contrat en cours à la fin
+                                        de chaque mois, si aucun renouvellement n'intervient.
+                                    </p>
+                                    <t t-call="kaydan_hr_dashboard.VBars">
+                                        <t t-set="vItems" t-value="state.data.contracts.headcount_wall"/>
+                                    </t>
+                                </div>
+                            </div>
 
-                <div class="row g-3 mt-0">
-                    <div class="col-lg-6">
-                        <div class="card h-100"><div class="card-body">
-                            <h5 class="card-title">Top congés par employé (année)</h5>
-                            <t t-if="state.data.top_leaves.length === 0">
-                                <div class="text-muted">Aucun congé validé (ou module Congés absent)</div>
-                            </t>
-                            <t t-else="">
-                                <t t-call="kaydan_hr_dashboard.BarList"><t t-set="barItems" t-value="state.data.top_leaves"/></t>
-                            </t>
-                        </div></div>
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="card h-100"><div class="card-body">
-                            <h5 class="card-title">Top départs par motif (12 mois)</h5>
-                            <t t-if="state.data.top_departures.length === 0">
-                                <div class="text-muted">Aucun départ enregistré</div>
-                            </t>
-                            <t t-else="">
-                                <t t-call="kaydan_hr_dashboard.BarList"><t t-set="barItems" t-value="state.data.top_departures"/></t>
-                            </t>
-                        </div></div>
-                    </div>
-                </div>
+                            <div class="row g-3">
+                                <div class="col-lg-7">
+                                    <div class="card h-100"><div class="card-body">
+                                        <h5 class="card-title">Échéancier des 12 prochains mois</h5>
+                                        <t t-call="kaydan_hr_dashboard.VBars">
+                                            <t t-set="vItems" t-value="state.data.contracts.schedule"/>
+                                        </t>
+                                    </div></div>
+                                </div>
+                                <div class="col-lg-5">
+                                    <div class="card h-100"><div class="card-body">
+                                        <h5 class="card-title">Charge d'échéances par société</h5>
+                                        <t t-call="kaydan_hr_dashboard.BarList">
+                                            <t t-set="barItems" t-value="state.data.contracts.by_company"/>
+                                            <t t-set="barEmpty" t-value="'Aucune échéance dans cet horizon'"/>
+                                        </t>
+                                    </div></div>
+                                </div>
+                            </div>
 
-                <!-- Recrutement récent -->
-                <div class="card mt-3"><div class="card-body">
-                    <h5 class="card-title">Recrutement récent</h5>
-                    <div class="row g-3 mb-3">
-                        <t t-foreach="state.data.recruitment" t-as="r" t-key="r.label">
-                            <div class="col-4">
-                                <div class="border rounded p-2 text-center">
-                                    <div class="fs-4 fw-bold lh-1" t-esc="r.value"/>
-                                    <div class="text-muted small" t-esc="r.label"/>
+                            <div class="row g-3 mt-0">
+                                <div class="col-lg-6">
+                                    <div class="card h-100"><div class="card-body">
+                                        <h5 class="card-title">Durée des contrats en cours</h5>
+                                        <t t-call="kaydan_hr_dashboard.BarList">
+                                            <t t-set="barItems" t-value="state.data.contracts.duration"/>
+                                        </t>
+                                    </div></div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card h-100"><div class="card-body">
+                                        <h5 class="card-title">Contrats par état</h5>
+                                        <t t-call="kaydan_hr_dashboard.BarList">
+                                            <t t-set="barItems" t-value="state.data.contracts.by_state"/>
+                                        </t>
+                                    </div></div>
                                 </div>
                             </div>
                         </t>
-                    </div>
-                    <table class="table table-sm">
-                        <thead>
-                            <tr><th>Employé</th><th>Département</th><th>Arrivée</th></tr>
-                        </thead>
-                        <tbody>
-                            <t t-if="state.data.recent_arrivals.length === 0">
-                                <tr><td colspan="3" class="text-muted">Aucune arrivée récente</td></tr>
+                    </t>
+
+                    <!-- ══ EFFECTIFS ════════════════════════════════════ -->
+                    <t t-if="state.onglet === 'effectifs'">
+                        <div class="d-flex justify-content-end mb-2">
+                            <t t-call="kaydan_hr_dashboard.ExportButtons">
+                                <t t-set="dsKey" t-value="'personnel'"/>
+                                <t t-set="dsLabel" t-value="'Répertoire du personnel'"/>
                             </t>
-                            <t t-foreach="state.data.recent_arrivals" t-as="a" t-key="a_index">
-                                <tr>
-                                    <td t-esc="a.name"/>
-                                    <td t-esc="a.department"/>
-                                    <td t-esc="a.date"/>
-                                </tr>
+                        </div>
+                        <div t-if="avertirSensible" class="alert alert-info py-2 small">
+                            Le répertoire du personnel contient des données personnelles
+                            (n° CNPS, date de naissance, situation familiale) : son export est
+                            réservé aux responsables RH.
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-lg-7">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Effectif par département</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.distribution.by_department"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-5">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Effectif par société</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.distribution.by_company"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-0">
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Répartition par genre</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.distribution.by_gender"/>
+                                        <t t-set="barEmpty" t-value="'Donnée absente de cette version d\'Odoo'"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Situation matrimoniale</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.distribution.by_marital"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Catégories professionnelles</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.distribution.by_category"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ══ MOUVEMENTS ═══════════════════════════════════ -->
+                    <t t-if="state.onglet === 'mouvements'">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">
+                                Dates d'embauche issues des contrats (première date de début),
+                                et non de la date de création de la fiche.
+                            </span>
+                            <t t-call="kaydan_hr_dashboard.ExportButtons">
+                                <t t-set="dsKey" t-value="'mouvements'"/>
+                                <t t-set="dsLabel" t-value="'Mouvements'"/>
                             </t>
-                        </tbody>
-                    </table>
-                </div></div>
+                        </div>
+
+                        <div class="card mb-3"><div class="card-body">
+                            <h5 class="card-title mb-0">Entrées et sorties — 24 mois</h5>
+                            <p class="text-muted small mb-2">
+                                <span class="o_kd_dot o_kd_dot_in"/> entrées
+                                <span class="o_kd_dot o_kd_dot_out ms-3"/> sorties
+                            </p>
+                            <t t-if="state.data.movements.flow.length === 0">
+                                <div class="text-muted small">Aucun mouvement calculable.</div>
+                            </t>
+                            <t t-else="">
+                                <div class="o_kd_flow">
+                                    <t t-foreach="state.data.movements.flow" t-as="m" t-key="m_index">
+                                        <div class="o_kd_flow_col"
+                                             t-att-title="m.label + ' — entrées : ' + m.hires + ', sorties : ' + m.exits">
+                                            <div class="o_kd_flow_up">
+                                                <div class="o_kd_flow_in" t-att-style="`height: ${m.h_pct}%`"/>
+                                            </div>
+                                            <div class="o_kd_flow_axis"/>
+                                            <div class="o_kd_flow_down">
+                                                <div class="o_kd_flow_out" t-att-style="`height: ${m.x_pct}%`"/>
+                                            </div>
+                                            <span class="o_kd_flow_lbl" t-esc="m.label"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                        </div></div>
+
+                        <div class="row g-3">
+                            <div class="col-lg-7">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Effectif reconstitué (12 mois)</h5>
+                                    <t t-call="kaydan_hr_dashboard.VBars">
+                                        <t t-set="vItems" t-value="state.data.movements.headcount"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-5">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Rotation du personnel</h5>
+                                    <t t-if="rotation === null">
+                                        <div class="text-muted small">
+                                            Aucun départ n'est enregistré dans la base : le taux de
+                                            rotation n'est pas calculable. Renseignez la date de
+                                            départ sur les fiches des salariés sortis pour l'activer.
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="display-6 fw-bold"><t t-esc="rotation"/> %</div>
+                                        <div class="text-muted small">
+                                            Sorties sur 12 mois rapportées à l'effectif moyen.
+                                        </div>
+                                    </t>
+                                </div></div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-0">
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Ancienneté</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.movements.seniority"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Pyramide des âges</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.movements.ages"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Motifs de départ</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.movements.departure_reasons"/>
+                                        <t t-set="barEmpty" t-value="'Aucun départ enregistré'"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ══ CONGÉS ═══════════════════════════════════════ -->
+                    <t t-if="state.onglet === 'conges'">
+                        <div class="d-flex justify-content-end mb-2">
+                            <t t-call="kaydan_hr_dashboard.ExportButtons">
+                                <t t-set="dsKey" t-value="'conges'"/>
+                                <t t-set="dsLabel" t-value="'Congés'"/>
+                            </t>
+                        </div>
+                        <div t-if="congesVides" class="alert alert-info py-2 small">
+                            Aucun congé n'est encore saisi dans la base. Ces indicateurs se
+                            rempliront dès les premières demandes. Pour qu'une demande trouve
+                            un approbateur, chaque employé doit avoir un responsable
+                            hiérarchique — voir l'onglet « Qualité des données ».
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-lg-3">
+                                <div class="card h-100"><div class="card-body">
+                                    <div class="fs-3 fw-bold lh-1" t-esc="state.data.leaves.kpis.pending"/>
+                                    <div class="text-muted small">Demandes à approuver</div>
+                                    <div class="small mt-2" t-if="state.data.leaves.kpis.oldest_pending_days">
+                                        La plus ancienne attend depuis
+                                        <strong><t t-esc="state.data.leaves.kpis.oldest_pending_days"/> jour(s)</strong>.
+                                    </div>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="card h-100"><div class="card-body">
+                                    <div class="fs-3 fw-bold lh-1" t-esc="state.data.leaves.kpis.absent_today"/>
+                                    <div class="text-muted small">Absents aujourd'hui</div>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="card h-100"><div class="card-body">
+                                    <div class="fs-3 fw-bold lh-1" t-esc="state.data.leaves.kpis.absent_week"/>
+                                    <div class="text-muted small">Absents sous 7 jours</div>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="card h-100"><div class="card-body">
+                                    <div class="fs-3 fw-bold lh-1" t-esc="state.data.leaves.kpis.days_year"/>
+                                    <div class="text-muted small">Jours pris cette année</div>
+                                </div></div>
+                            </div>
+                        </div>
+
+                        <div class="card mt-3"><div class="card-body">
+                            <h5 class="card-title">Jours de congés pris par mois</h5>
+                            <t t-call="kaydan_hr_dashboard.VBars">
+                                <t t-set="vItems" t-value="state.data.leaves.monthly"/>
+                                <t t-set="vEmpty" t-value="'Aucun congé validé'"/>
+                            </t>
+                        </div></div>
+
+                        <div class="row g-3 mt-0">
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Par type de congé</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.leaves.by_type"/>
+                                        <t t-set="barEmpty" t-value="'Aucun congé enregistré'"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Par département</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.leaves.by_department"/>
+                                        <t t-set="barEmpty" t-value="'Aucun congé enregistré'"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card h-100"><div class="card-body">
+                                    <h5 class="card-title">Top employés (année)</h5>
+                                    <t t-call="kaydan_hr_dashboard.BarList">
+                                        <t t-set="barItems" t-value="state.data.leaves.top"/>
+                                        <t t-set="barEmpty" t-value="'Aucun congé enregistré'"/>
+                                    </t>
+                                </div></div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- ══ QUALITÉ ══════════════════════════════════════ -->
+                    <t t-if="state.onglet === 'qualite'">
+                        <t t-if="state.data.quality.clean">
+                            <div class="alert alert-success mb-0">
+                                Aucune anomalie détectée sur le référentiel du personnel.
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <p class="text-muted small">
+                                Chaque ligne ouvre la liste des fiches concernées. Ces anomalies
+                                bloquent concrètement l'usage : sans responsable hiérarchique,
+                                aucune demande de congé ne trouve d'approbateur ; sans contrat
+                                en cours, l'employé échappe à toutes les alertes d'échéance.
+                            </p>
+                            <table class="table table-sm align-middle">
+                                <thead>
+                                    <tr><th>Anomalie</th><th>Conséquence</th><th class="text-end">Fiches</th></tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.data.quality.rows" t-as="q" t-key="q_index">
+                                        <tr class="o_kd_click"
+                                            t-on-click="() => this.ouvrirListe(q.label, 'hr.employee', q.domain)">
+                                            <td>
+                                                <i class="fa fa-circle me-2 small"
+                                                   t-att-class="'text-' + (q.level || 'warning')"/>
+                                                <t t-esc="q.label"/>
+                                            </td>
+                                            <td class="small text-muted" t-esc="q.hint"/>
+                                            <td class="text-end fw-bold" t-esc="q.value"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                    </t>
+
+                </div>
             </t>
         </div>
     </t>

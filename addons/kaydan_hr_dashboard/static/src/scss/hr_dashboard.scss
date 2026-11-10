@@ -1,19 +1,28 @@
 // =============================================================================
 //  Kaydan ERP — Tableau de bord RH
-//  Charte par défaut d'Odoo : composants Bootstrap natifs (card, progress…).
-//  Seul le mini-graphe d'évolution (barres verticales) a besoin de styles
-//  spécifiques — il utilise la couleur primaire du thème (var(--bs-primary)).
+//  Aucune bibliothèque graphique : barres verticales et graphe entrées/sorties
+//  sont en CSS pur. Toutes les couleurs passent par les variables Bootstrap
+//  d'Odoo, pour rester lisibles en thème clair comme en thème sombre.
 // =============================================================================
 .o_kaydan_hr {
+
+    // Lignes de tableau cliquables (ouvrent la fiche employé ou une liste)
+    .o_kd_click {
+        cursor: pointer;
+        &:hover { background-color: var(--bs-tertiary-bg, rgba(0, 0, 0, .05)); }
+    }
+
+    // ── Barres verticales (échéancier, mur des échéances, effectif, congés) ──
     .o_kd_vbars {
         display: flex;
         align-items: flex-end;
-        gap: .5rem;
+        gap: .4rem;
         height: 190px;
         padding-top: .5rem;
+        overflow-x: auto;
     }
     .o_kd_vbar {
-        flex: 1;
+        flex: 1 0 1.6rem;
         height: 100%;
         display: flex;
         flex-direction: column;
@@ -21,7 +30,7 @@
         justify-content: flex-end;
     }
     .o_kd_vbar_num { font-size: .7rem; font-weight: 600; margin-bottom: 2px; }
-    .o_kd_vbar_wrap { width: 60%; flex: 1; display: flex; align-items: flex-end; }
+    .o_kd_vbar_wrap { width: 62%; flex: 1; display: flex; align-items: flex-end; }
     .o_kd_vbar_fill {
         width: 100%;
         min-height: 2px;
@@ -29,5 +38,79 @@
         border-radius: 4px 4px 0 0;
         transition: height .3s ease;
     }
-    .o_kd_vbar_lbl { font-size: .65rem; color: var(--bs-secondary-color, #888); margin-top: 4px; }
+    .o_kd_vbar_lbl {
+        font-size: .65rem;
+        color: var(--bs-secondary-color, #888);
+        margin-top: 4px;
+        white-space: nowrap;
+    }
+
+    // ── Graphe entrées / sorties en miroir autour d'un axe ──────────────
+    .o_kd_flow {
+        display: flex;
+        align-items: stretch;
+        gap: 2px;
+        height: 200px;
+        overflow-x: auto;
+        padding-top: .5rem;
+    }
+    .o_kd_flow_col {
+        flex: 1 0 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .o_kd_flow_up,
+    .o_kd_flow_down {
+        width: 70%;
+        flex: 1;
+        display: flex;
+    }
+    .o_kd_flow_up   { align-items: flex-end; }
+    .o_kd_flow_down { align-items: flex-start; }
+    .o_kd_flow_axis {
+        width: 100%;
+        height: 1px;
+        background: var(--bs-border-color, #d8d8d8);
+    }
+    .o_kd_flow_in,
+    .o_kd_flow_out {
+        width: 100%;
+        min-height: 1px;
+        transition: height .3s ease;
+    }
+    .o_kd_flow_in {
+        background: var(--bs-success, #28a745);
+        border-radius: 3px 3px 0 0;
+    }
+    .o_kd_flow_out {
+        background: var(--bs-danger, #dc3545);
+        border-radius: 0 0 3px 3px;
+    }
+    .o_kd_flow_lbl {
+        font-size: .6rem;
+        color: var(--bs-secondary-color, #888);
+        margin-top: 3px;
+        white-space: nowrap;
+        transform: rotate(-45deg);
+        transform-origin: top left;
+        height: 1.6rem;
+    }
+
+    // Pastilles de légende
+    .o_kd_dot {
+        display: inline-block;
+        width: .6rem;
+        height: .6rem;
+        border-radius: 50%;
+        margin-right: .25rem;
+    }
+    .o_kd_dot_in  { background: var(--bs-success, #28a745); }
+    .o_kd_dot_out { background: var(--bs-danger, #dc3545); }
+
+    // Sur petit écran, les séries longues défilent plutôt que de s'écraser
+    @media (max-width: 767.98px) {
+        .o_kd_vbar   { flex: 0 0 2rem; }
+        .o_kd_flow_col { flex: 0 0 1.6rem; }
+    }
 }
