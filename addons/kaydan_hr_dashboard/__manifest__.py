@@ -5,7 +5,7 @@
     # Odoo ne rejoue pas la mise à jour du module et l'on se retrouve avec du
     # Python neuf servi avec des assets JavaScript en cache — symptôme déjà
     # rencontré deux fois sur cette instance (écran blanc).
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.2.0",
     "category": "Human Resources",
     "summary": "Tableau de bord RH : alertes de rupture de contrat, tendances "
                "d'effectif, congés, qualité du référentiel et exports",

@@ -40,12 +40,13 @@ const EMPTY = {
         kpis: { pending: 0, oldest_pending_days: 0, absent_today: 0, absent_week: 0, days_year: 0 },
     },
     quality: { rows: [], clean: true },
+    apps: { sections: [] },
 };
 
 /** Fusion défensive : chaque section garde sa forme même si le serveur l'omet. */
 function fusionner(recu) {
     const data = Object.assign({}, EMPTY, recu || {});
-    for (const cle of ["meta", "distribution", "contracts", "movements", "leaves", "quality"]) {
+    for (const cle of ["meta", "distribution", "contracts", "movements", "leaves", "quality", "apps"]) {
         data[cle] = Object.assign({}, EMPTY[cle], (recu && recu[cle]) || {});
         for (const sous of ["kpis"]) {
             if (EMPTY[cle][sous]) {
@@ -62,6 +63,7 @@ const ONGLETS = [
     { id: "effectifs", label: "Effectifs", icone: "fa-users" },
     { id: "mouvements", label: "Mouvements", icone: "fa-exchange" },
     { id: "conges", label: "Congés", icone: "fa-calendar" },
+    { id: "groupe", label: "Groupe", icone: "fa-th-large" },
     { id: "qualite", label: "Qualité des données", icone: "fa-check-circle" },
 ];
 

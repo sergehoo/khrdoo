@@ -708,6 +708,12 @@ class HrEmployee(models.Model):
             "qualité", lambda: self._kd_quality(company_ids, total, rows),
             erreurs, {"rows": [], "clean": True})
 
+        # Les autres applications du groupe. Chaque section se protège
+        # elle-même ; `erreurs` recueille ce qui a échoué pour l'afficher.
+        applications = self._kd_section(
+            "applications", lambda: self._kd_apps(company_ids, today, erreurs),
+            erreurs, {"sections": []})
+
         presents = None
         if "hr.attendance" in self.env:
             presents = self._kd_section(
@@ -750,4 +756,5 @@ class HrEmployee(models.Model):
             "movements": mouvements,
             "leaves": conges,
             "quality": qualite,
+            "apps": applications,
         }

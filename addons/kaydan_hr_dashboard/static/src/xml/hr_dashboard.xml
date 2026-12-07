@@ -546,6 +546,64 @@
                         </div>
                     </t>
 
+                    <!-- ══ GROUPE : les autres applications ═════════════ -->
+                    <t t-if="state.onglet === 'groupe'">
+                        <t t-if="state.data.apps.sections.length === 0">
+                            <div class="text-muted">
+                                Aucune autre application exploitable n'est installée
+                                sur cette instance.
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <p class="text-muted small">
+                                Chaque bloc lit vos données réelles, dans la devise de
+                                la société. Un bloc vide le dit : aucun chiffre de
+                                démonstration n'est affiché. Ils se rempliront d'eux-mêmes
+                                à mesure que les équipes saisiront leurs dossiers.
+                            </p>
+                            <div class="row g-3">
+                                <t t-foreach="state.data.apps.sections" t-as="s" t-key="s.key">
+                                    <div class="col-lg-6">
+                                        <div class="card h-100"><div class="card-body">
+                                            <h5 class="card-title">
+                                                <i class="fa me-2 text-muted" t-att-class="s.icon"/>
+                                                <t t-esc="s.label"/>
+                                            </h5>
+                                            <t t-if="!s.available">
+                                                <div class="text-muted small" t-esc="s.empty"/>
+                                            </t>
+                                            <t t-elif="s.is_empty">
+                                                <div class="text-muted small" t-esc="s.empty"/>
+                                            </t>
+                                            <t t-else="">
+                                                <div class="row g-2 mb-2">
+                                                    <t t-foreach="s.kpis" t-as="k" t-key="k_index">
+                                                        <div class="col-6">
+                                                            <div class="border rounded p-2">
+                                                                <div class="fs-5 fw-bold lh-1"
+                                                                     t-att-class="k.level ? 'text-' + k.level : ''"
+                                                                     t-esc="k.value"/>
+                                                                <div class="text-muted small mt-1" t-esc="k.label"/>
+                                                            </div>
+                                                        </div>
+                                                    </t>
+                                                </div>
+                                                <t t-foreach="s.bars" t-as="b" t-key="b_index">
+                                                    <t t-if="b.items.length">
+                                                        <h6 class="mt-3 mb-2 small text-muted" t-esc="b.title"/>
+                                                        <t t-call="kaydan_hr_dashboard.BarList">
+                                                            <t t-set="barItems" t-value="b.items"/>
+                                                        </t>
+                                                    </t>
+                                                </t>
+                                            </t>
+                                        </div></div>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+                    </t>
+
                     <!-- ══ QUALITÉ ══════════════════════════════════════ -->
                     <t t-if="state.onglet === 'qualite'">
                         <t t-if="state.data.quality.clean">
