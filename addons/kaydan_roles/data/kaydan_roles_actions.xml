@@ -14,4 +14,22 @@
         </record>
 
     </data>
+
+    <!-- Ce bloc est VOLONTAIREMENT sans noupdate : il doit être réappliqué à
+         chaque mise à jour du module. -->
+    <data>
+
+        <!-- Le menu « Apps » (installation et configuration des modules) doit
+             rester réservé à l'administrateur technique.
+
+             Odoo le livre avec groups="base.group_system" ; sur cette instance
+             le groupe avait été retiré en base, rendant le menu visible par
+             tous les utilisateurs internes — un assistant RH pouvait donc
+             installer ou désinstaller des modules. On le réimpose ici pour que
+             le retrait ne puisse pas se reproduire sans trace. -->
+        <record id="base.menu_management" model="ir.ui.menu">
+            <field name="groups_id" eval="[(6, 0, [ref('base.group_system')])]"/>
+        </record>
+
+    </data>
 </odoo>
